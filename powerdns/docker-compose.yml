@@ -1,0 +1,65 @@
+version: "3.8"
+
+services:
+  powerdns:
+    image: powerdns/pdns:latest
+    container_name: powerdns
+    restart: unless-stopped
+    ports:
+      - "5353:53/udp"
+      - "8081:8081"
+    environment:
+      - PDNS_API_KEY=secret123
+      - PDNS_ALLOW_AXFR_IPS=0.0.0.0/0
+      - PDNS_LOCAL_ADDRESS=0.0.0.0
+      - PDNS_LAUNCH=gmysql
+      - PDNS_GMYSQL_HOST=pdns-db
+      - PDNS_GMYSQL_USER=pdns
+      - PDNS_GMYSQL_PASSWORD=pdnspass
+      - PDNS_GMYSQL_DBNAME=pdns
+    depends_on:
+      - pdns-db
+    networks:
+      - pdns-net
+
+  pdns-db:
+    image: mariadb:10.6
+    container_name: pdns-db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpass
+      - MYSQL_DATABASE=pdns
+      - MYSQL_USER=pdns
+      - MYSQL_PASSWORD=pdnspass
+    volumes:
+      - pdns-db-data:/var/lib/mysql
+    networks:
+      - pdns-net
+
+  pdns-admin:
+    image: ngoduykhanh/powerdns-admin:latest
+    container_name: pdns-admin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - PDNS_API_URL=http://powerdns:8081
+      - PDNS_API_KEY=secret123
+      - ADMIN_USERNAME=admin
+      - ADMIN_PASSWORD=admin
+      - SQLALCHEMY_DATABASE_URI=sqlite:////data/pdnsadmin.db
+    volumes:
+      - pdns-admin-data:/data
+    depends_on:
+      - powerdns
+    networks:
+      - pdns-net
+
+volumes:
+  pdns-db-data:
+  pdns-admin-data:
+
+networks:
+  pdns-net:
+    driver: bridge
+

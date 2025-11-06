@@ -1,0 +1,26 @@
+version: "3"
+
+services:
+  nginxproxymanager:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: nginx-proxy-manager
+    restart: unless-stopped
+    ports:
+      - "80:80"    # public http
+      - "81:81"    # admin UI
+      - "443:443"  # https
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+
+  ubuntu1:
+    image: ubuntu:22.04
+    container_name: ubuntu1
+    command: tail -f /dev/null
+    tty: true
+
+  ubuntu2:
+    image: ubuntu:22.04
+    container_name: ubuntu2
+    command: tail -f /dev/null
+    tty: true
